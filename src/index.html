@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" class="transition-colors duration-300">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculator — Tailwind + JS + Dark Mode</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    button:active { transform: translateY(1px); }
+  </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 min-h-screen flex items-center justify-center p-6 transition-colors duration-300">
+
+  <!-- Dark Mode Toggle -->
+  <div class="absolute top-4">
+    <button id="darkModeToggle" class="bg-gray-300 dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-1 rounded transition-colors duration-300">🌙</button>
+  </div>
+ 
+
+
+  <div class="w-full max-w-md">
+    <div class="bg-white dark:bg-gray-800 shadow-2xl rounded-2xl p-6 transition-colors duration-300">
+      <header class="mb-4 flex items-center justify-between">
+        <h1 class="text-lg font-semibold text-gray-700 dark:text-gray-200">Calculator</h1>
+      </header>
+
+      <!-- Display -->
+      <div id="display" class="bg-gray-50 dark:bg-gray-900 text-right rounded-lg p-4 mb-4 min-h-[64px] flex flex-col justify-center transition-colors duration-300">
+        <div id="expression" class="text-sm text-gray-500 dark:text-gray-400 break-words"></div>
+        <div id="result" class="text-2xl font-medium text-gray-900 dark:text-gray-100">0</div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="grid grid-cols-4 gap-3">
+        <button data-action="clear" class="col-span-2 py-3 rounded-lg bg-blue-100 dark:bg-gray-700 text-blue-700 dark:text-red-100 font-medium">C</button>
+        <button data-action="back" class="py-3 rounded-lg bg-blue-100 dark:bg-gray-700 text-blue-700 dark:text-blue-100 font-medium">←</button>
+        <button data-value="/" class="py-3 rounded-lg bg-blue-100 dark:bg-blue-700 text-blue-700 dark:text-blue-100 font-medium">÷</button>
+
+        <button data-value="7" class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">7</button>
+        <button data-value="8" class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">8</button>
+        <button data-value="9" class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">9</button>
+        <button data-value="*" class="py-4 rounded-lg bg-blue-100 dark:bg-blue-700 text-blue-700 dark:text-blue-100">×</button>
+
+        <button data-value="4" class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">4</button>
+        <button data-value="5" class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">5</button>
+        <button data-value="6" class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">6</button>
+        <button data-value="-" class="py-4 rounded-lg bg-blue-100 dark:bg-blue-700 text-blue-700 dark:text-blue-100">−</button>
+
+        <button data-value="1" class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">1</button>
+        <button data-value="2" class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">2</button>
+        <button data-value="3" class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">3</button>
+        <button data-value="+" class="py-4 rounded-lg bg-blue-100 dark:bg-blue-700 text-blue-700 dark:text-blue-100">+</button>
+
+        <button data-value="0" class="col-span-2 py-4 rounded-lg bg-gray-100 dark:bg-gray-700">0</button>
+        <button data-value="." class="py-4 rounded-lg bg-gray-100 dark:bg-gray-700">.</button>
+        <button data-action="equals" class="py-4 rounded-lg bg-green-500 dark:bg-green-600 text-white font-semibold">=</button>
+      </div>
+
+        <div class="mt-6 text-center text-xs text-gray-400">
+            &copy; 2025 Simple Calculator. All rights reserved.
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const expressionEl = document.getElementById('expression');
+      const resultEl = document.getElementById('result');
+      let expression = '';
+    
+      function updateDisplay(){
+        expressionEl.textContent = expression;
+        resultEl.textContent = expression === '' ? '0' : safeEvaluate(expression) ?? '';
+      }
+     
+      function append(value){
+        const last = expression.slice(-1);
+        const operators = ['+','-','*','/','.'];
+        if(operators.includes(value)){
+          if(expression === '' && value !== '-') return;
+          if(operators.includes(last) && !(value === '-' && last !== '-')){
+            expression = expression.slice(0,-1) + value;
+            updateDisplay();
+            return;
+          }
+        }
+        expression += value;
+        updateDisplay();
+      }
+
+    // clear, backspace, and equals functions
+      function clearAll(){ expression = ''; updateDisplay(); }
+      function backspace(){ expression = expression.slice(0,-1); updateDisplay(); }
+
+      function safeEvaluate(expr){
+        if(expr.trim() === '') return '0';
+        if(!/^[0-9+\-*/().\s]+$/.test(expr)) return null;
+        try{
+          const val = Function('return (' + expr + ')')();
+          if(typeof val === 'number' && isFinite(val)) return String(Number(Math.round(val * 1e12) / 1e12));
+          return null;
+        }catch(e){ return null; }
+      }
+
+      function equals(){
+        const v = safeEvaluate(expression);
+        if(v === null) { resultEl.textContent = 'Error'; return; }
+        expression = String(v);
+        updateDisplay();
+      }
+ // button event listeners 
+      document.querySelectorAll('button').forEach(btn => {
+        const val = btn.getAttribute('data-value');
+        const action = btn.getAttribute('data-action');
+        btn.addEventListener('click', () => {
+          if(action === 'clear') return clearAll();
+          if(action === 'back') return backspace();
+          if(action === 'equals') return equals();
+          if(val) return append(val);
+        });
+      });
+    
+      // keyboard support 
+      window.addEventListener('keydown', (e) => {
+        if(e.key >= '0' && e.key <= '9') { append(e.key); e.preventDefault(); }
+        else if(['+','-','*','/','.','(',')'].includes(e.key)) { append(e.key); e.preventDefault(); }
+        else if(e.key === 'Enter' || e.key === '=') { equals(); e.preventDefault(); }
+        else if(e.key === 'Backspace') { backspace(); e.preventDefault(); }
+        else if(e.key === 'Escape') { clearAll(); e.preventDefault(); }
+      });
+
+      // Dark Mode Toggle
+      const darkModeToggle = document.getElementById('darkModeToggle');
+      darkModeToggle.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+
+      updateDisplay();
+    })();
+  </script>
+</body>
+</html>
